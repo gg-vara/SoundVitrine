@@ -4,6 +4,7 @@ on:
   push:
     branches:
      - main
+     - staging # ghcr.io/…/soundvitrine:staging, run by bud's staging environment (Qalisa/IaC)
     paths:
       - app/package.json
       - .github/workflows/build-image.yml
@@ -72,9 +73,11 @@ jobs:
           # cache-to: type=gha,mode=max
 
       - name: Release notes, from CHANGELOG.md
+        if: github.ref == 'refs/heads/main'
         run: awk -v title="## ${{ steps.data-from-package.outputs.appVersion }}" '$0 == title { found = 1; next } /^## / { found = 0 } found' CHANGELOG.md > release-notes.md
 
       - name: Release
+        if: github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.data-from-package.outputs.appVersion }}
