@@ -25,15 +25,17 @@ function panel() {
   const clock = new SimulatedClock();
   let send: (shout: Shout) => void = () => {};
   let lose = () => {};
+  let answer = () => {};
   // what transitions wait for : ends at once, unless told otherwise
   let release: (() => void)[] | null = null;
   const wait = () => (release ? new Promise<void>(resolve => release?.push(resolve)) : Promise.resolve());
 
   const effects: ShoutEffects = {
-    follow: (onShout, onLost) => {
+    follow: (onShout, onLost, onAnswered) => {
       calls.push('follow');
       send = onShout;
       lose = onLost;
+      answer = onAnswered;
       return () => calls.push('unfollow');
     },
     fadeOutNotification: () => {
@@ -58,6 +60,7 @@ function panel() {
     actor,
     send: (shout: Shout) => send(shout),
     lose: () => lose(),
+    answer: () => answer(),
     stuck: () => {
       release = [];
     },
@@ -108,6 +111,60 @@ describe('connection', () => {
     it.send(track('back'));
     await settle();
     expect(it.calls).toContain('show back');
+  });
+
+  test('the page shown again, the stream is followed anew : it may have died silently', async () => {
+    const it = await following();
+    it.actor.send({ type: 'page.shown' });
+    await settle();
+    expect(it.calls).toEqual(['follow', 'unfollow', 'follow']);
+
+    it.send(track('missed'));
+    await settle();
+    expect(it.calls).toContain('show missed');
+  });
+
+  test('the page shown again while the stream is lost, it is followed at once, and only once', async () => {
+    const it = await following();
+    it.lose();
+    await settle();
+    it.actor.send({ type: 'page.shown' });
+    expect(it.calls).toEqual(['follow', 'unfollow', 'follow']);
+
+    it.answer();
+    await settle();
+    it.clock.increment(5000);
+    expect(it.calls).toEqual(['follow', 'unfollow', 'follow']);
+  });
+
+  test('a server that does not answer is asked again, until it does', async () => {
+    const it = await following();
+    it.clock.increment(4999);
+    expect(it.calls).toEqual(['follow']);
+    it.clock.increment(1);
+    expect(it.calls).toEqual(['follow', 'unfollow', 'follow']);
+
+    it.answer();
+    await settle();
+    it.clock.increment(3_600_000);
+    expect(it.calls).toEqual(['follow', 'unfollow', 'follow']);
+  });
+
+  test('the page shown before the library is there, nothing is followed yet', () => {
+    const it = panel();
+    it.actor.send({ type: 'page.shown' });
+    expect(it.calls).toEqual([]);
+  });
+
+  test('the page shown again on the same shout, nothing is announced again', async () => {
+    const it = await following();
+    it.send(track('one'));
+    await settle();
+    it.actor.send({ type: 'page.shown' });
+    await settle();
+    it.send(track('one'));
+    await settle();
+    expect(it.calls.filter(call => call === 'announce')).toHaveLength(1);
   });
 });
 

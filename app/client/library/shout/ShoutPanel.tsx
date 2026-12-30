@@ -125,6 +125,10 @@ export function ShoutPanel(props: { controls: (controls: ShoutPanelControls) => 
   });
   actor.start();
 
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') actor.send({ type: 'page.shown' });
+  });
+
   props.controls({
     start: () => actor.send({ type: 'start' }),
     resize: () => fitShutter(CONTAINER_ID, actor.getSnapshot().context.worthDisplaying),

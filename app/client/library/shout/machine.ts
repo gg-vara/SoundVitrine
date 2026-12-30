@@ -7,8 +7,8 @@ import { assign, enqueueActions, fromCallback, fromPromise, setup } from 'xstate
 import { changedFields, isNewTrack, isNoMusic, isWorthDisplaying, type Shout } from './logic';
 
 export interface ShoutEffects {
-  // until the returned function is called
-  follow: (onShout: (shout: Shout) => void, onLost: () => void) => () => void;
+  // until the returned function is called. "onAnswered" once the server has : it then only has to send
+  follow: (onShout: (shout: Shout) => void, onLost: () => void, onAnswered: () => void) => () => void;
   fadeOutNotification: () => Promise<unknown>;
   toggleShutter: (open: boolean) => Promise<unknown>;
   show: (shout: Shout, changes: (keyof Shout)[]) => void;
@@ -30,7 +30,12 @@ interface ShoutContext {
   announced: boolean;
 }
 
-type ShoutEvent = { type: 'start' } | { type: 'shout'; shout: Shout } | { type: 'stream.lost' };
+type ShoutEvent =
+  | { type: 'start' }
+  | { type: 'shout'; shout: Shout }
+  | { type: 'stream.lost' }
+  | { type: 'stream.answered' }
+  | { type: 'page.shown' };
 
 const announcesTrack = (current: Shout, shout: Shout) => !isNoMusic(shout) && isNewTrack(changedFields(current, shout));
 
@@ -45,6 +50,7 @@ export const shoutMachine = setup({
       input.follow(
         shout => sendBack({ type: 'shout', shout }),
         () => sendBack({ type: 'stream.lost' }),
+        () => sendBack({ type: 'stream.answered' }),
       ),
     ),
     fadeOut: fromPromise<unknown, ShoutEffects>(({ input }) => input.fadeOutNotification()),
@@ -53,6 +59,8 @@ export const shoutMachine = setup({
   delays: {
     // without flooding a server that is restarting
     retry: 5000,
+    // for the server to answer : past it, the connection is taken for dead
+    unanswered: 5000,
     // these wait for animations of .5s at most
     settle: 1000,
   },
@@ -105,10 +113,27 @@ export const shoutMachine = setup({
         },
         following: {
           invoke: { src: 'stream', input: ({ context }) => context.effects },
-          on: { 'stream.lost': 'retrying' },
+          on: {
+            'stream.lost': 'retrying',
+            // a connection may die without a word while the tab is frozen or the device asleep, and the browser hides the
+            // stream's keep-alive : following anew also gets the latest shout
+            'page.shown': { target: 'following', reenter: true },
+          },
+          initial: 'asking',
+          states: {
+            // the browser may ask through another connection as dead as the last one : giving up closes it, for the next try to
+            // go through a new one
+            asking: {
+              on: { 'stream.answered': 'answered' },
+              after: { unanswered: { target: '#shout.connection.following', reenter: true } },
+            },
+            answered: {},
+          },
         },
         retrying: {
           after: { retry: 'following' },
+          // hidden tabs have their timers slowed down
+          on: { 'page.shown': 'following' },
         },
       },
     },

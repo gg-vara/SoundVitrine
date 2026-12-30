@@ -30,6 +30,27 @@ test('shows what is playing', async ({ page }) => {
   await expectOpen(page, '#shoutContainer');
 });
 
+test('catches up with what is playing when the tab shows again, its stream having died silently', async ({ page }) => {
+  const opened = page.waitForResponse(`**/u/${USER}/shouts`);
+  await page.reload();
+  await opened;
+  const shout = page.locator('#shoutContainer');
+  await expect(shout.getByText('Track 1 é')).toBeVisible();
+
+  // a shout the stream does not tell about, as a dead one
+  const missed = {
+    date: new Date().toISOString(),
+    name: 'Missed',
+    album: 'Meanwhile',
+    artist: 'Someone',
+    duration: 300,
+    playerState: true,
+  };
+  await page.route('**/shout.json*', route => route.fulfill({ json: missed }));
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await expect(shout.getByText('Missed', { exact: true })).toBeVisible();
+});
+
 test('browses down to an album', async ({ page }) => {
   const panel = discover(page);
   await panel.getByText('Rock', { exact: true }).click();
