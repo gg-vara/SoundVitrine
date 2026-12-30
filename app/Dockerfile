@@ -42,6 +42,7 @@ ENV SOUNDVITRINE_STATE_PATH=/app/_state
 
 EXPOSE 80
 
-HEALTHCHECK CMD bun -e "process.exit((await fetch('http://localhost:' + process.env.PORT + '/healthz')).ok ? 0 : 1)"
+# Probe frequently during startup, then return to the normal 30s interval.
+HEALTHCHECK --start-period=30s --start-interval=2s CMD bun -e "process.exit((await fetch('http://localhost:' + process.env.PORT + '/healthz')).ok ? 0 : 1)"
 
 CMD ["bun", "server/index.ts"]

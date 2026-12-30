@@ -2,6 +2,18 @@
 
 Each section becomes the notes of its GitHub release. Versions are shared with [SoundBuddy](https://github.com/gg-vara/SoundBuddy) from 0.13.0 on. Before that, see the tags.
 
+## 0.15.1
+
+Works with SoundBuddy 0.15.0 and newer.
+
+### Fixed
+
+- The container is `healthy` within seconds of starting, rather than after 30 : proxies waiting for it, as Traefik, serve SoundVitrine that much sooner after a restart (#19, thanks to huangxin-design). Needs Docker Engine 25 or newer
+
+### Changed
+
+- The image runs on Bun 1.5.0
+
 ## 0.15.0
 
 Pairs with SoundBuddy 0.15.0, which logs in through the browser : earlier SoundBuddy versions can no longer upload.
