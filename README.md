@@ -4,14 +4,14 @@
 
 # SoundVitrine
 [![CodeFactor](https://www.codefactor.io/repository/github/gg-vara/soundvitrine/badge)](https://www.codefactor.io/repository/github/gg-vara/soundvitrine)
-[![Codacy Badge](https://app.codacy.com/project/badge/Grade/8960843e3cd94a3c903b5ec54829ec41)](https://app.codacy.com/gh/Amphaal/SoundVitrine/dashboard?utm_source=gh&utm_medium=referral&utm_content=&utm_campaign=Badge_grade)
-![GitHub Actions Workflow Status](https://img.shields.io/github/actions/workflow/status/Amphaal/SoundVitrine/build-image.yml)
+[![Codacy Badge](https://app.codacy.com/project/badge/Grade/8960843e3cd94a3c903b5ec54829ec41)](https://app.codacy.com/gh/gg-vara/SoundVitrine/dashboard?utm_source=gh&utm_medium=referral&utm_content=&utm_campaign=Badge_grade)
+![GitHub Actions Workflow Status](https://img.shields.io/github/actions/workflow/status/gg-vara/SoundVitrine/build-image.yml)
 ![GitHub Release](https://img.shields.io/github/v/release/amphaal/SoundVitrine)
 
 
 SoundVitrine is a web-app that hosts your local music library metadata. **It's kinda like a reverse Spotify** !
 
-- Using [SoundBuddy](https://github.com/Amphaal/SoundBuddy) - its app counterpart - you can securely publish your 10k+ tunes library online in a matter of milliseconds⚡
+- Using [SoundBuddy](https://github.com/gg-vara/SoundBuddy) - its app counterpart - you can securely publish your 10k+ tunes library online in a matter of milliseconds⚡
 - Thanks to HTTP's [SSE](https://en.wikipedia.org/wiki/Server-sent_events), watch in real-time what the vitrine's curator is listening to, live from iTunes 🤯
 
 ## About
@@ -34,20 +34,23 @@ As I always wanted to tell about my discoveries to my friends when I was outside
 - Band Searching, upload history and statistics features
 - Basic, password & username account feature
 - Genre / Artists / Album unified navigation
-- Automatic fetching of album covers, thanks to [MusicBrainz Picard](https://picard.musicbrainz.org/)
+- Automatic fetching of album covers, thanks to [MusicBrainz](https://musicbrainz.org/) and the [Cover Art Archive](https://coverartarchive.org/)
 - Responsively display account owner's currently listened-to music (including track-jumping, play/resume events !)
 - Short links to [Youtube](https://www.youtube.com/) on listened tunes / searched albums to listen to the music yourself
 
 ## Technologies used
-> [!NOTE]
-> The legacy technologies / techniques that are used on this Proof-of-Concept project are not par with industry standards - refactorization efforts are welcome https://github.com/Amphaal/SoundVitrine/issues/14 !
+[TypeScript](https://www.typescriptlang.org/) everywhere, with [Biome](https://biomejs.dev/) for lint and format.
 
-- Plain old HTML5 + CSS3 animations (w/ [animate.css](https://animate.style/) & [FontAwesome](https://fontawesome.com/))
-- [TypeScript](https://www.typescriptlang.org/) on [Bun](https://bun.sh/), with [oRPC](https://orpc.dev/) for the API, its OpenAPI document and live shouts, and [Biome](https://biomejs.dev/) for lint and format
-- [Scalar](https://scalar.com/), to browse the API
-- Vanilla Javascript, alongside 
+- Server, on [Bun](https://bun.sh/) :
+    - [Hono](https://hono.dev/) for the routes and the pages
+    - [oRPC](https://orpc.dev/) for the API, its OpenAPI document and live shouts, and [Scalar](https://scalar.com/) to browse it
+    - [Better Auth](https://www.better-auth.com/) for the accounts, and the applications that log in through the browser (OAuth)
+    - SQLite
+- Browser, built by [Vite](https://vite.dev/) :
+    - [Solid](https://www.solidjs.com/), and [XState](https://stately.ai/docs/xstate) for the live shouts
+    - [Tailwind CSS](https://tailwindcss.com/), [Motion](https://motion.dev/) for animations, and [FontAwesome](https://fontawesome.com/)
     - [Chart.js](https://www.chartjs.org/) for graphs
-- MusicBrainz API (https://musicbrainz.org/doc/MusicBrainz_API)
+- [MusicBrainz](https://musicbrainz.org/doc/MusicBrainz_API) and the [Cover Art Archive](https://coverartarchive.org/) for the album covers
 
 ## Using SoundVitrine
 > [!TIP]
@@ -66,7 +69,7 @@ You can also run it without Docker : from `app/`, `bun install`, then `PORT=3000
 What [SoundBuddy](https://github.com/gg-vara/SoundBuddy) calls, and the live shouts of a user, are described by an OpenAPI document (`/api/openapi.json`), which you can browse and try at `/api/docs`.
 
 ### Hosting / Deploying
-Since the app is self-contained, hosting is quite simple. Check https://github.com/Amphaal/SoundVitrine/tree/main/.dev/docker-compose.prod-example.yml for a non-debug configuration example. No secret needs configuring : HTTPS is expected from the proxy in front of it, and state lives in the `SOUNDVITRINE_STATE_PATH` volume : a SQLite database (`soundvitrine.db`), and a folder per user with its library and picture. Set `SOUNDVITRINE_PUBLIC_URL` to the address visitors use (`https://soundvitrine.example.com`) : logins and uploads from any other are refused, and SoundBuddy logs in there. Name the header giving the client's address in `SOUNDVITRINE_CLIENT_IP_HEADER`, so that failed logins are counted by client : `cf-connecting-ip` behind Cloudflare, `x-forwarded-for` behind a proxy alone. Only when nothing else can reach the server, as anyone could write that header.
+Since the app is self-contained, hosting is quite simple. Check https://github.com/gg-vara/SoundVitrine/tree/main/.dev/docker-compose.prod-example.yml for a non-debug configuration example. No secret needs configuring : HTTPS is expected from the proxy in front of it, and state lives in the `SOUNDVITRINE_STATE_PATH` volume : a SQLite database (`soundvitrine.db`), and a folder per user with its library and picture. Set `SOUNDVITRINE_PUBLIC_URL` to the address visitors use (`https://soundvitrine.example.com`) : logins and uploads from any other are refused, and SoundBuddy logs in there. Name the header giving the client's address in `SOUNDVITRINE_CLIENT_IP_HEADER`, so that failed logins are counted by client : `cf-connecting-ip` behind Cloudflare, `x-forwarded-for` behind a proxy alone. Only when nothing else can reach the server, as anyone could write that header.
 
 ## Screenshots
 <div align="center">

@@ -3,7 +3,7 @@ name: SoundVitrine
 services:
   app:
     restart: on-failure:1
-    image: Amphaal/soundvitrine
+    image: gg-vara/soundvitrine
     build:
       context: ../app
     command: ["bun", "--watch", "server/index.ts"]
@@ -18,9 +18,6 @@ services:
         - action: sync
           path: ../app/server
           target: /app/server
-        - action: sync
-          path: ../app/client/legacy
-          target: /app/client/legacy
         - action: sync
           path: ../app/client/public
           target: /app/client/public
