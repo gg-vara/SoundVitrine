@@ -2,6 +2,18 @@
 
 Each section becomes the notes of its GitHub release. Versions are shared with [SoundBuddy](https://github.com/gg-vara/SoundBuddy) from 0.13.0 on. Before that, see the tags.
 
+## 0.15.3
+
+Works with SoundBuddy 0.15.0 and newer.
+
+### Fixed
+
+- An album without a cover tells so again, rather than showing a blank frame, and each cover searched for shows it, not only the first
+
+### Changed
+
+- Covers are asked for again, up to four times, when MusicBrainz is too busy to answer
+
 ## 0.15.2
 
 Works with SoundBuddy 0.15.0 and newer. SoundBuddy 0.15.2 also corrects the position shown within the track.
