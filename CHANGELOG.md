@@ -2,7 +2,9 @@
 
 Each section becomes the notes of its GitHub release. Versions are shared with [SoundBuddy](https://github.com/gg-vara/SoundBuddy) from 0.13.0 on. Before that, see the tags.
 
-## Unreleased
+## 0.15.2
+
+Works with SoundBuddy 0.15.0 and newer. SoundBuddy 0.15.2 also corrects the position shown within the track.
 
 ### Fixed
 
