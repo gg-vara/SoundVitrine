@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 import { describe, expect, test } from 'bun:test';
-import { coverInAnswer, coverSearchUrl } from '../library/cover/search';
+import { coverInAnswer, coverSearchUrl, fetchWhenFree } from '../library/cover/search';
 import { youtubeSearchUrl } from '../library/youtube';
 
 describe('searching a cover', () => {
@@ -29,6 +29,45 @@ describe('searching a cover', () => {
     expect(coverInAnswer(JSON.stringify({ error: 'Your requests are exceeding the allowable rate limit' }))).toBeUndefined();
     expect(coverInAnswer('<html>Bad gateway</html>')).toBeUndefined();
     expect(coverInAnswer('')).toBeUndefined();
+  });
+});
+
+describe('a busy service', () => {
+  const never = new AbortController().signal;
+
+  // answers with each status in turn, then with the last one
+  function serving(...statuses: number[]) {
+    let asked = 0;
+    const server = Bun.serve({ port: 0, fetch: () => new Response('', { status: statuses[Math.min(asked++, statuses.length - 1)] }) });
+    return { url: server.url.href, asked: () => asked, [Symbol.dispose]: () => void server.stop(true) };
+  }
+
+  test('is asked again until it answers', async () => {
+    using service = serving(503, 429, 200);
+    expect((await fetchWhenFree(service.url, never, [1, 1, 1])).status).toBe(200);
+    expect(service.asked()).toBe(3);
+  });
+
+  test('is left alone after a few times', async () => {
+    using service = serving(503);
+    expect((await fetchWhenFree(service.url, never, [1, 1])).status).toBe(503);
+    expect(service.asked()).toBe(3);
+  });
+
+  test('is not asked again for an answer which will not change', async () => {
+    using service = serving(404);
+    expect((await fetchWhenFree(service.url, never, [1, 1])).status).toBe(404);
+    expect(service.asked()).toBe(1);
+  });
+
+  test('is not asked again once the search is cancelled', async () => {
+    using service = serving(503);
+    const search = new AbortController();
+    const answer = fetchWhenFree(service.url, search.signal, [30, 1]);
+    setTimeout(() => search.abort(), 10);
+    expect(answer).rejects.toThrow();
+    await Bun.sleep(60);
+    expect(service.asked()).toBe(1);
   });
 });
 
