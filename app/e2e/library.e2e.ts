@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2018-2026 Guillaume Vara <guillaume.vara@gmail.com>
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import {
   discover,
   expect,
@@ -167,6 +167,28 @@ test('going to the account panel and back keeps the page', async ({ page }) => {
   await expect(discover(page).getByText('Rock', { exact: true })).toBeInViewport();
 });
 
+// what tells a cover is searched for or missing is drawn by the styles : its class alone does not tell it can be seen
+const messageOpacity = (cover: Locator) => cover.evaluate(element => getComputedStyle(element, '::before').opacity);
+
+test('tells each cover is searched for, not only the first', async ({ page }) => {
+  const panel = discover(page);
+  const cover = panel.locator('.cover');
+  await panel.getByText('Rock', { exact: true }).click();
+  await panel.getByText('Sigur Rós', { exact: true }).click();
+  await panel.getByText('Album 0 of Sigur Rós', { exact: true }).click();
+  await expect(cover).toHaveClass(/(^|\s)noCover(\s|$)/);
+  await expect(cover).not.toHaveClass(/(^|\s)searchingCover(\s|$)/);
+
+  // no answer yet
+  await page.route('https://musicbrainz.org/**', () => {});
+  // the list of albums, folded on the one chosen, opens again
+  await panel.locator('[aria-expanded]', { hasText: 'Album 0 of Sigur Rós' }).click();
+  await panel.getByText('Album 1 of Sigur Rós', { exact: true }).click();
+  await expect(cover).toHaveClass(/(^|\s)searchingCover(\s|$)/);
+  await page.waitForTimeout(500);
+  expect(await messageOpacity(cover)).toBe('1');
+});
+
 test('shows the cover found for an album, or tells there is none', async ({ page }) => {
   const panel = discover(page);
   const cover = panel.locator('.cover');
@@ -174,6 +196,7 @@ test('shows the cover found for an album, or tells there is none', async ({ page
   await panel.getByText('Sigur Rós', { exact: true }).click();
   await panel.getByText('Album 0 of Sigur Rós', { exact: true }).click();
   await expect(cover).toHaveClass(/(^|\s)noCover(\s|$)/);
+  await expect.poll(() => messageOpacity(cover)).toBe('1');
 
   await page.route('https://musicbrainz.org/**', route => route.fulfill({ json: { 'release-groups': [{ id: 'found' }] } }));
   await page.route('https://coverartarchive.org/**', route => route.fulfill({ ...pictureFile(), body: pictureFile().buffer }));
